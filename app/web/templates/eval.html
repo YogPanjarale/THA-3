@@ -47,10 +47,17 @@
             {% for c in columns %}
               {% set v = r.get(c) %}
               <td class="px-3 py-1.5">
-                {% if c == pass_key or v is sameas true or v is sameas false %}
+                {% if c == "checks" and v is iterable and v is not string %}
+                  {% set bad = v|rejectattr("ok")|list %}
+                  <span class="font-medium {{ 'text-rose-700' if bad else 'text-emerald-700' }}">{{ v|length - bad|length }}/{{ v|length }}</span>
+                  {% for b in bad %}<div class="max-w-[300px] text-[11px] text-rose-700">✗ {{ b.check }}: {{ b.detail }}</div>{% endfor %}
+                {% elif c == "reply" %}<div class="max-w-[320px] truncate text-zinc-500" title="{{ v }}">{{ v }}</div>
+                {% elif c in ("escalation_expected", "escalated") %}{{ "yes" if v else "no" }}
+                {% elif c == pass_key or v is sameas true or v is sameas false %}
                   {% if v %}<span class="rounded bg-emerald-100 px-1.5 py-px text-[11px] font-semibold text-emerald-800">✓ pass</span>{% else %}<span class="rounded bg-rose-100 px-1.5 py-px text-[11px] font-semibold text-rose-800">✗ fail</span>{% endif %}
                 {% elif v is none %}<span class="text-zinc-300">—</span>
-                {% elif v is mapping or (v is iterable and v is not string) %}<code class="block max-w-[360px] font-mono text-[10.5px] break-words text-zinc-600">{{ v|tojson }}</code>
+                {% elif v is iterable and v is not string and v is not mapping %}{{ v|join(", ") if v else "—" }}
+                {% elif v is mapping %}<code class="block max-w-[360px] font-mono text-[10.5px] break-words text-zinc-600">{{ v|tojson }}</code>
                 {% elif v is float %}{{ "%.3f"|format(v) }}
                 {% else %}<span class="{{ 'font-mono' if loop.first }}">{{ v }}</span>{% endif %}
               </td>

@@ -1,18 +1,7 @@
----
-title: HeronDesk
-emoji: 📦
-colorFrom: indigo
-colorTo: green
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # HeronDesk: an agentic customer-support desk for logistics
 
 *Intro to LLMs, Take-Home Assignment 3 (Agentic AI application)*
 
-- **Live demo:** https://yogbits28-herondesk.hf.space (Space: https://huggingface.co/spaces/yogbits28/herondesk; it sleeps when idle, so the first load takes a minute)
 - **Source:** https://github.com/YogPanjarale/THA-3
 
 Logistics companies get large volumes of repetitive support tickets: "where is my parcel", late deliveries,
@@ -101,13 +90,11 @@ embedding model (~80 MB) downloads once.
 **Without an API key**, the app runs in **mock mode**: every agent uses its rule-based fallback, so the whole
 demo works offline. The LLM can also be switched off in *Settings & chaos*.
 
-### Docker / Hugging Face Spaces
+### Docker
 ```bash
 docker build -t herondesk . && docker run -p 7860:7860 -e LLM_API_KEY=... herondesk
 ```
-The hosted copy is the Space [`yogbits28/herondesk`](https://huggingface.co/spaces/yogbits28/herondesk). For your own Space, create a **Docker** Space, push this repo to it (the YAML header at the top of this README
-configures it), and add `LLM_API_KEY` under *Settings → Variables and secrets*. The Space's disk is
-reset when it restarts; the app re-seeds itself on startup.
+Then open http://localhost:7860. Without `LLM_API_KEY` the container runs in mock mode.
 
 ## Using it
 

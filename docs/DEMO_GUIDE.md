@@ -7,7 +7,7 @@ point at, what the audience should see, and what to do if something misbehaves.
 
 ## 0. Before the demo (5 minutes)
 
-1. **Start the app**: the deployed Space https://yogbits28-herondesk.hf.space (open it 2 minutes early, it sleeps when idle) or locally:
+1. **Start the app** locally:
    `uvicorn app.main:app --port 7860` → http://localhost:7860
 2. Top-right badge should read **`LLM · gpt-oss-120b + gpt-oss-20b`**. If it says *Mock (rule-based agents)*,
    the API key is missing; the demo still works, but say so ("agents are running on their rule fallbacks").

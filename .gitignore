@@ -26,3 +26,4 @@ scripts/make_eval_tex.py
 scripts/export_trace.py
 eval/results/*.json
 !eval/results/latest.json
+submission/

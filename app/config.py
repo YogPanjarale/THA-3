@@ -1,4 +1,4 @@
-"""Central configuration. Values come from environment variables (.env locally, Space secrets on HF)."""
+"""Central configuration. Values come from environment variables (.env locally, or the container's environment)."""
 import os
 from pathlib import Path
 

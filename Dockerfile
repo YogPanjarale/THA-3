@@ -1,4 +1,4 @@
-# Hugging Face Spaces (Docker SDK) — also runs anywhere: docker build -t herondesk . && docker run -p 7860:7860 herondesk
+# Container image: docker build -t herondesk . && docker run -p 7860:7860 herondesk
 FROM python:3.11-slim
 
 RUN useradd -m -u 1000 user

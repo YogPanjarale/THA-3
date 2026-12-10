@@ -168,6 +168,8 @@ def approval_reasons(actions: list[dict], facts: dict, evidence: dict, confidenc
                      order: dict | None) -> list[str]:
     """Why a human must approve. Empty list = the AI may execute on its own."""
     reasons = []
+    if all(a.get("type") in ("none", "followup") for a in actions):
+        return reasons  # nothing with external consequences
     limit = float(settings.get("auto_approve_limit", 500))
     total = money_total(actions)
     if total > limit:

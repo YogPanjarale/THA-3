@@ -64,9 +64,11 @@ def connect() -> sqlite3.Connection:
 
 
 def init(reset: bool = False) -> None:
-    if reset and config.DB_PATH.exists():
-        config.DB_PATH.unlink()
     with connect() as con:
+        if reset:  # drop tables instead of deleting the file (open handles on Windows)
+            for (name,) in con.execute("SELECT name FROM sqlite_master WHERE type='table' "
+                                       "AND name NOT LIKE 'sqlite_%'").fetchall():
+                con.execute(f"DROP TABLE {name}")
         con.executescript(SCHEMA)
         for k, v in config.DEFAULT_SETTINGS.items():
             con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))

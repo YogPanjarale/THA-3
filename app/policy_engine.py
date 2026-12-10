@@ -65,6 +65,8 @@ def compensation(o: dict, c: dict, issue: str, today: date, disruptions: list[di
             out["options"].append({"type": "refund", "amount": fee, "note": "100% shipping fee (≥5 days)"})
             if tier in ("plus", "business"):
                 out["options"].append({"type": "voucher", "amount": 100, "note": f"₹100 voucher ({tier}, ≥5 days)"})
+        # delay compensation is an entitlement, not an option: QA rejects proposals that leave it out
+        out["required"] = [o["type"] for o in out["options"]]
         return out
 
     if issue == "lost":
@@ -140,9 +142,10 @@ def money_total(actions: list[dict]) -> float:
 def validate(actions: list[dict], allowed: list[dict], order: dict | None, required: list[str] = ()) -> list[str]:
     """Hard errors the Resolution agent must fix (QA sends the proposal back)."""
     errors = []
-    for r in required:
+    for r in dict.fromkeys(required):
         if r not in {a.get("type") for a in actions}:
-            errors.append(f"Policy requires a {r.replace('_', ' ')} for this issue (POL-REF v3 §4).")
+            ref = "POL-REF v3 §4" if r == "partner_investigation" else "POL-REF v3 §2"
+            errors.append(f"Policy requires a {r.replace('_', ' ')} for this case ({ref}) — the customer is entitled to it.")
     allowed_max = {}
     for opt in allowed:
         if opt.get("amount") is not None:

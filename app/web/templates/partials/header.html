@@ -1,0 +1,31 @@
+{% import "_macros.html" as ui %}
+{% set f = case.facts or {} %}
+<div class="px-4 py-2.5">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-mono text-[14px] font-semibold text-zinc-900">{{ case.id }}</span>
+    {{ ui.status_badge(case.status) }}
+    {{ ui.priority_badge(case.priority) }}
+    {% if busy %}<span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700"><span class="size-2.5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600"></span>agents running</span>{% endif %}
+    <div class="ml-auto flex items-center gap-3 text-[11px] text-zinc-500">
+      <span title="LLM calls">✨ <b class="font-semibold text-zinc-700">{{ case.llm_calls or 0 }}</b> LLM calls</span>
+      <span title="Replans">🔁 <b class="font-semibold text-zinc-700">{{ case.replans or 0 }}</b> replans</span>
+      <span title="Human touches">🛡 <b class="font-semibold text-zinc-700">{{ case.human_touches or 0 }}</b> human</span>
+    </div>
+  </div>
+  <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-zinc-500">
+    <span>AWB <span class="font-mono font-medium text-zinc-800">{{ case.awb or f.awb or "—" }}</span></span>
+    <span>Customer <span class="font-medium text-zinc-700">{% if customer %}{{ customer.name }} <span class="text-zinc-400">({{ customer.tier }})</span>{% elif case.customer_id %}<span class="font-mono">{{ case.customer_id }}</span>{% else %}Guest{% endif %}</span></span>
+    {% if case.sentiment or f.sentiment %}{{ ui.sentiment_badge(case.sentiment or f.sentiment) }}{% endif %}
+    {% if case.intents %}
+      <span class="flex flex-wrap items-center gap-1">{% for i in case.intents %}{{ ui.chip(i, "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100") }}{% endfor %}</span>
+    {% endif %}
+    {% for s in f.sensitive or [] %}{{ ui.chip("⚑ " ~ s, "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200") }}{% endfor %}
+    {% if f.injection %}{{ ui.chip("🚧 prompt injection blocked", "bg-rose-600 text-white") }}{% endif %}
+  </div>
+  {% if case.summary or f.summary %}
+    <div class="mt-1 truncate text-[12px] text-zinc-600" title="{{ case.summary or f.summary }}">{{ case.summary or f.summary }}</div>
+  {% endif %}
+  {% if case.resolution %}
+    <div class="mt-1 truncate text-[12px] text-emerald-700" title="{{ case.resolution }}">✓ {{ case.resolution }}</div>
+  {% endif %}
+</div>

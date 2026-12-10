@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ case_id or "Workspace" }}{% endblock %}
+{% block main %}
+<div class="grid h-full min-h-0 grid-cols-[minmax(300px,28fr)_minmax(420px,44fr)_minmax(300px,28fr)]"
+     {% if case %}hx-ext="sse" sse-connect="/cases/{{ case_id }}/stream?after={{ last_event_id }}"{% endif %}>
+
+  {# ============================ LEFT: customer ============================ #}
+  <section class="flex min-h-0 flex-col border-r border-zinc-200 bg-white">
+    <div class="flex items-center gap-2 border-b border-zinc-200 px-3 py-2">
+      <div class="min-w-0 flex-1">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Customer view</div>
+        {% if case %}
+          <div class="truncate text-[13px] font-medium text-zinc-800" title="Identity is fixed once a case starts">
+            {% if customer %}{{ customer.name }} <span class="font-normal text-zinc-400">· {{ customer.tier }} · {{ customer.city }}</span>{% else %}Guest <span class="font-normal text-zinc-400">· not signed in</span>{% endif %}
+          </div>
+        {% else %}
+          <select name="customer_id" form="chat-form" class="mt-0.5 w-full truncate rounded-md border-zinc-200 bg-zinc-50 py-1 pr-7 pl-2 text-[12.5px] focus:border-indigo-400 focus:ring-indigo-400">
+            <option value="guest">Guest — not signed in</option>
+            {% for c in customers %}<option value="{{ c.id }}">{{ c.name }} · {{ c.tier }} · {{ c.city }}</option>{% endfor %}
+          </select>
+        {% endif %}
+      </div>
+      <div class="relative">
+        <details class="group" data-dropdown>
+          <summary class="flex cursor-pointer list-none items-center gap-1 rounded-md border border-zinc-200 px-2 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+            <span>▶</span> Scenarios <span class="text-zinc-400 group-open:rotate-180">▾</span>
+          </summary>
+          <div class="absolute right-0 z-30 mt-1 max-h-[70vh] w-80 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-1 shadow-xl shadow-zinc-900/10">
+            <div class="px-2.5 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Demo scenarios</div>
+            {% for name, s in scenarios.items() %}
+              <button hx-post="/scenarios/{{ name }}" hx-disabled-elt="this"
+                      class="block w-full rounded-md px-2.5 py-2 text-left hover:bg-indigo-50 disabled:opacity-50">
+                <span class="block text-[12.5px] font-medium text-zinc-800">{{ s.title or name }}</span>
+                {% if s.description %}<span class="mt-0.5 block text-[11.5px] leading-snug text-zinc-500">{{ s.description }}</span>{% endif %}
+              </button>
+            {% else %}
+              <div class="px-2.5 py-3 text-xs text-zinc-500">No scenarios defined.</div>
+            {% endfor %}
+          </div>
+        </details>
+      </div>
+      <a href="/" class="rounded-md bg-zinc-900 px-2 py-1.5 text-xs font-medium text-white hover:bg-zinc-700" title="Start a new conversation">+ New</a>
+    </div>
+
+    <div id="chat-scroll" data-autoscroll class="min-h-0 flex-1 overflow-y-auto bg-zinc-50/60 px-3 py-3">
+      {% if case %}
+        <div id="chat" hx-get="/cases/{{ case_id }}/chat" hx-trigger="load, sse:chat" hx-swap="innerHTML">
+          <div class="py-10 text-center text-xs text-zinc-400">Loading conversation…</div>
+        </div>
+      {% else %}
+        {% if requested %}
+          <div class="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">Case <span class="font-mono">{{ requested }}</span> was not found — it may have been reset.</div>
+        {% endif %}
+        <div class="flex h-full flex-col items-center justify-center gap-3 text-center">
+          <div class="grid size-11 place-items-center rounded-2xl bg-indigo-50 text-xl">💬</div>
+          <div>
+            <div class="text-[14px] font-semibold text-zinc-800">Hi! This is Heron Assist.</div>
+            <div class="mx-auto mt-1 max-w-[260px] text-xs leading-relaxed text-zinc-500">Pick who you are above, then describe your problem — or run one of the demo <b>Scenarios</b>.</div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            {% for ex in ["Where is my parcel BH100245?", "My parcel shows delivered but I never got it", "The delivery guy asked me for ₹200 extra"] %}
+            <button type="button" onclick="document.querySelector('#chat-form textarea').value=this.textContent.trim();document.querySelector('#chat-form textarea').focus()" class="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11.5px] text-zinc-600 hover:border-indigo-300 hover:text-indigo-700">{{ ex }}</button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <form id="chat-form" hx-post="/chat" {% if case %}hx-target="#chat" hx-swap="innerHTML"{% endif %}
+          hx-on::after-request="if(event.detail.successful) this.reset()" hx-disabled-elt="find button"
+          class="border-t border-zinc-200 bg-white p-2.5">
+      <input type="hidden" name="case_id" value="{{ case_id or '' }}">
+      <div class="flex items-end gap-2 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-sm focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100">
+        <textarea name="text" rows="2" required placeholder="{{ 'Reply as the customer…' if case else 'Describe your issue (e.g. AWB BH100245 is late)…' }}"
+                  onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}"
+                  class="max-h-32 min-h-[40px] flex-1 resize-none border-0 bg-transparent p-1 text-[13px] focus:ring-0"></textarea>
+        <button class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-50">Send</button>
+      </div>
+      <div class="mt-1 px-1 text-[10.5px] text-zinc-400">Enter to send · Shift+Enter for a new line</div>
+    </form>
+  </section>
+
+  {# ============================ CENTER: agents ============================ #}
+  <section class="flex min-h-0 flex-col bg-zinc-50">
+    {% if case %}
+      <div id="case-header" hx-get="/cases/{{ case_id }}/header" hx-trigger="sse:case" hx-swap="innerHTML"
+           class="shrink-0 border-b border-zinc-200 bg-white">
+        {% include "partials/header.html" %}
+      </div>
+
+      <div class="flex min-h-0 flex-[0_0_40%] flex-col border-b border-zinc-200">
+        <div class="flex shrink-0 items-center gap-2 px-4 pt-3 pb-1.5">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Plan</h2>
+          <span class="text-[11px] text-zinc-400">task graph built by the planner · replans appear as new rounds</span>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
+          <div id="plan" hx-get="/cases/{{ case_id }}/plan" hx-trigger="load, sse:case" hx-swap="innerHTML">
+            <div class="py-6 text-center text-xs text-zinc-400">Loading plan…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex min-h-0 flex-1 flex-col">
+        <div class="flex shrink-0 items-center gap-1 border-b border-zinc-200 bg-white px-3" data-tabs>
+          {% for key, label in [("trace", "Live trace"), ("evidence", "Evidence"), ("policy", "Policy")] %}
+          <button type="button" data-tab="{{ key }}"
+                  class="tab-btn -mb-px border-b-2 px-2.5 py-2 text-xs font-medium {{ 'tab-active' if loop.first }}">
+            {{ label }}{% if key == "trace" %} <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 text-[10px] font-medium text-emerald-700"><span class="live-dot size-1.5 rounded-full bg-emerald-500"></span>live</span>{% endif %}
+          </button>
+          {% endfor %}
+          <label class="ml-auto flex items-center gap-1.5 text-[11px] text-zinc-500" data-show-on="trace">
+            <input type="checkbox" checked class="size-3 rounded border-zinc-300 text-indigo-600" onchange="document.getElementById('trace-scroll').dataset.follow=this.checked?'1':'0'"> auto-scroll
+          </label>
+        </div>
+        <div id="trace-scroll" data-tabpanel="trace" data-autoscroll data-follow="1" class="min-h-0 flex-1 overflow-y-auto bg-white">
+          <div id="trace-list" sse-swap="trace" hx-swap="beforeend" class="divide-y divide-zinc-100">
+            {% include "partials/trace_rows.html" %}
+          </div>
+          {% if not events %}<div id="trace-empty" class="py-8 text-center text-xs text-zinc-400">Waiting for the agents to start…</div>{% endif %}
+        </div>
+        <div data-tabpanel="evidence" class="hidden min-h-0 flex-1 overflow-y-auto bg-white">
+          <div hx-get="/cases/{{ case_id }}/evidence" hx-trigger="load, sse:case" hx-swap="innerHTML">
+            <div class="py-6 text-center text-xs text-zinc-400">Loading evidence…</div>
+          </div>
+        </div>
+        <div data-tabpanel="policy" class="hidden min-h-0 flex-1 overflow-y-auto bg-white">
+          <div hx-get="/cases/{{ case_id }}/policy" hx-trigger="load, sse:case" hx-swap="innerHTML">
+            <div class="py-6 text-center text-xs text-zinc-400">Loading policy…</div>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <div class="mx-auto max-w-xl px-6 py-10">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Agent workspace</div>
+          <h1 class="mt-1 text-xl font-semibold tracking-tight text-zinc-900">Watch a team of AI agents resolve a ticket</h1>
+          <p class="mt-2 text-[13px] leading-relaxed text-zinc-600">Start a conversation on the left. Each customer message flows through specialised agents; every tool call, LLM call, plan change and decision shows up here live. Risky actions stop at the supervisor on the right.</p>
+          <ol class="mt-5 grid grid-cols-2 gap-2">
+            {% for a, d in [("intake", "Understands intent, AWB, sentiment, sensitive flags"), ("planner", "Builds a task graph; replans when tools fail"), ("investigator", "Calls tracking, partner app, POD, disruption tools"), ("policy", "Retrieves the right KB rules (RAG) with citations"), ("resolution", "Proposes actions with amounts & rationale"), ("qa", "Checks limits, policy & confidence; routes to human"), ("executor", "Runs approved actions (refunds, reship…)"), ("communicator", "Writes the customer reply with citations")] %}
+            <li class="flex items-start gap-2 rounded-lg border border-zinc-200 bg-white p-2.5">
+              <span class="mt-px font-mono text-[10px] text-zinc-400">{{ loop.index }}</span>
+              <div>{{ ui.agent_pill(a) }}<div class="mt-1 text-[11.5px] leading-snug text-zinc-500">{{ d }}</div></div>
+            </li>
+            {% endfor %}
+          </ol>
+          {% if recent %}
+          <div class="mt-7">
+            <div class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Recent cases</div>
+            <div class="divide-y divide-zinc-100 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+              {% for c in recent %}
+              <a href="/?case={{ c.id }}" class="flex items-center gap-3 px-3 py-2 hover:bg-zinc-50">
+                <span class="font-mono text-xs text-zinc-700">{{ c.id }}</span>
+                {{ ui.status_badge(c.status) }}
+                <span class="min-w-0 flex-1 truncate text-xs text-zinc-500">{{ c.summary or (c.intents|join(", ")|humanize) or "—" }}</span>
+                <span class="text-[11px] text-zinc-400">{{ c.updated|short_ts }}</span>
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  {# ============================ RIGHT: supervisor ============================ #}
+  <section class="min-h-0 overflow-y-auto border-l border-zinc-200 bg-white">
+    <div class="sticky top-0 z-10 flex items-center gap-2 border-b border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur">
+      <span class="grid size-5 place-items-center rounded bg-orange-100 text-[11px]">🛡</span>
+      <span class="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Supervisor</span>
+      <span class="ml-auto text-[11px] text-zinc-400">human in the loop</span>
+    </div>
+    <div class="space-y-4 p-4">
+      {% if case %}
+        <div id="approval" hx-get="/cases/{{ case_id }}/approval" hx-trigger="load, sse:approval" hx-swap="innerHTML">
+          <div class="rounded-xl border border-zinc-200 p-4 text-center text-xs text-zinc-400">Loading approval…</div>
+        </div>
+        <div id="takeover">{% include "partials/takeover.html" %}</div>
+      {% else %}
+        <div class="rounded-xl border border-dashed border-zinc-300">
+          {{ ui.empty("No case selected", "Approvals for the selected case appear here when the QA agent decides a human must sign off.", "🛡") }}
+        </div>
+      {% endif %}
+      <div id="settings">{% include "partials/settings.html" %}</div>
+    </div>
+  </section>
+</div>
+{% endblock %}

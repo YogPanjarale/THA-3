@@ -1,0 +1,123 @@
+{% import "_macros.html" as ui %}
+{% macro kv(d, skip=()) -%}
+<dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
+{% for k, v in d.items() if k not in skip and v is not none and v != "" %}
+  <dt class="text-zinc-400">{{ k|humanize }}</dt>
+  <dd class="min-w-0 break-words text-zinc-700">{% if v is mapping or (v is iterable and v is not string) %}<code class="text-[11px]">{{ v|tojson }}</code>{% else %}{{ v }}{% endif %}</dd>
+{% endfor %}
+</dl>
+{%- endmacro %}
+{% if not ev %}
+  {{ ui.empty("No evidence gathered yet", "The investigator agent fills this in from tool calls: order lookup, tracking, partner app, proof of delivery and disruptions.", "🔎") }}
+{% else %}
+<div class="space-y-3 p-4">
+  {% for c in ev.conflicts or [] %}
+    <div class="flex gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-800"><span class="font-bold">⚡</span><div><b>Conflict:</b> {{ c }}</div></div>
+  {% endfor %}
+  {% for f in ev.failures or [] %}
+    <div class="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900"><span>⚠</span><div><b>Tool failure:</b> {{ f }}</div></div>
+  {% endfor %}
+
+  {% set o = ev.order %}
+  {% if o %}
+  <div class="rounded-lg border border-zinc-200">
+    <div class="flex items-center gap-2 border-b border-zinc-100 px-3 py-2">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Order</span>
+      <span class="font-mono text-[12px] font-semibold text-zinc-900">{{ o.awb }}</span>
+      {% if o.status %}{{ ui.chip(o.status, "bg-zinc-900 text-white") }}{% endif %}
+      <span class="ml-auto text-[11px] text-zinc-500">{{ o.merchant }}</span>
+    </div>
+    <div class="grid grid-cols-3 gap-px bg-zinc-100 text-[12px]">
+      {% for label, val in [("Item", o.item ~ (" · " ~ o.category if o.category else "")), ("Declared value", o.declared_value|inr), ("Shipping fee", o.shipping_fee|inr), ("Payment", (o.payment or "—")|upper), ("Route", (o.origin_city or "?") ~ " → " ~ (o.dest_city or "?")), ("Partner", o.partner_id or "—"), ("Booked", o.booked_on or "—"), ("Promised", o.promised_on or "—"), ("Delivered", o.delivered_on or "—")] %}
+      <div class="bg-white px-3 py-1.5"><div class="text-[10.5px] text-zinc-400">{{ label }}</div><div class="truncate font-medium text-zinc-800" title="{{ val }}">{{ val }}</div></div>
+      {% endfor %}
+    </div>
+    {% if o.address %}<div class="border-t border-zinc-100 px-3 py-1.5 text-[11.5px] text-zinc-500">📍 {{ o.address }}{% if o.pincode %} · <span class="font-mono">{{ o.pincode }}</span>{% endif %}{% if o.reschedules %} · rescheduled {{ o.reschedules }}×{% endif %}</div>{% endif %}
+  </div>
+  {% elif ev.orders %}
+  <div class="rounded-lg border border-zinc-200 p-3">
+    <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Customer's orders</div>
+    <div class="space-y-1">{% for x in ev.orders %}<div class="flex gap-2 text-[12px]"><span class="font-mono">{{ x.awb }}</span><span class="text-zinc-600">{{ x.item }}</span><span class="ml-auto text-zinc-400">{{ x.status }}</span></div>{% endfor %}</div>
+  </div>
+  {% endif %}
+
+  {% set tr = ev.tracking %}
+  {% if tr %}
+  <div class="rounded-lg border border-zinc-200 p-3">
+    <div class="mb-2 flex items-center gap-2">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Tracking timeline</span>
+      {% if tr.source %}<span class="rounded bg-zinc-100 px-1.5 py-px text-[10.5px] text-zinc-500">source: {{ tr.source }}</span>{% endif %}
+      {% if tr.stale %}<span class="rounded bg-amber-100 px-1.5 py-px text-[10.5px] text-amber-800">stale</span>{% endif %}
+    </div>
+    {% if tr.events %}
+    <ol class="relative ml-1.5 border-l border-zinc-200">
+      {% for e in tr.events|reverse %}
+      <li class="relative pb-2 pl-4 last:pb-0">
+        <span class="absolute top-1 -left-[4.5px] size-2 rounded-full {{ 'bg-indigo-500 ring-4 ring-indigo-100' if loop.first else 'bg-zinc-300' }}"></span>
+        <div class="flex flex-wrap items-baseline gap-x-2 text-[12px]">
+          <span class="font-medium text-zinc-800">{{ (e.status or "")|humanize }}</span>
+          <span class="text-zinc-500">{{ e.location }}</span>
+          <span class="ml-auto font-mono text-[10.5px] text-zinc-400">{{ e.ts|short_ts }}</span>
+        </div>
+        {% if e.note %}<div class="text-[11.5px] text-zinc-500">{{ e.note }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+      <div class="text-[12px] text-zinc-500">{{ tr.error or tr.note or "No tracking events available." }}</div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-2 gap-3">
+    {% if ev.pod %}
+    {% set p = ev.pod %}
+    {% set strong = p.otp_verified or ((p.gps_distance_m is not none) and p.gps_distance_m <= 100 and p.photo) %}
+    <div class="rounded-lg border p-3 {{ 'border-emerald-200' if strong else 'border-amber-200' }}">
+      <div class="mb-1.5 flex items-center gap-2"><span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Proof of delivery</span>
+        <span class="ml-auto rounded px-1.5 py-px text-[10.5px] font-medium {{ 'bg-emerald-100 text-emerald-800' if strong else 'bg-amber-100 text-amber-800' }}">{{ (p.strength or ('strong' if strong else 'weak'))|upper }}</span></div>
+      <div class="space-y-0.5 text-[12px]">
+        <div>OTP verified: <b>{{ 'yes' if p.otp_verified else 'no' }}</b></div>
+        <div>GPS distance: <b>{{ p.gps_distance_m if p.gps_distance_m is not none else '—' }} m</b></div>
+        <div>Photo: <b>{{ 'yes' if p.photo else 'no' }}</b></div>
+        {% if p.received_by %}<div>Received by: <b>{{ p.received_by }}</b></div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% if ev.partner_status %}
+    <div class="rounded-lg border border-zinc-200 p-3">
+      <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Partner app</div>
+      {% if ev.partner_status is mapping %}{{ kv(ev.partner_status) }}{% else %}<div class="text-[12px]">{{ ev.partner_status }}</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if ev.customer %}
+    <div class="rounded-lg border border-zinc-200 p-3">
+      <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Customer</div>
+      {{ kv(ev.customer, skip=("phone", "email")) }}
+    </div>
+    {% endif %}
+    {% if ev.history %}
+    <div class="rounded-lg border border-zinc-200 p-3">
+      <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">History</div>
+      {% if ev.history is mapping %}{{ kv(ev.history) }}{% else %}<pre class="text-[11px]">{{ ev.history|pretty_json }}</pre>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if ev.disruptions %}
+  <div class="rounded-lg border border-sky-200 bg-sky-50/50 p-3">
+    <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-700">Service disruptions</div>
+    {% for d in ev.disruptions %}
+      <div class="text-[12px] text-zinc-700">🌧 <b>{{ d.kind|humanize }}</b> in {{ d.city }} · {{ d.start }} → {{ d.end }} {% if d.declared %}<span class="rounded bg-sky-100 px-1 text-[10.5px] text-sky-800">declared</span>{% endif %}{% if d.note %} — {{ d.note }}{% endif %}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if ev.notes %}
+  <div class="rounded-lg border border-zinc-200 p-3">
+    <div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Investigator notes</div>
+    <ul class="list-disc space-y-0.5 pl-4 text-[12px] text-zinc-600">{% for n in ev.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>
+{% endif %}

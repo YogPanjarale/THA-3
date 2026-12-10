@@ -1,0 +1,49 @@
+{% import "_macros.html" as ui %}
+{% if not pol %}
+  {{ ui.empty("No policy retrieved yet", "The policy agent searches the knowledge base (hybrid RAG) and extracts the rules that apply, with citations.", "📚") }}
+{% else %}
+<div class="space-y-3 p-4">
+  {% for c in pol.conflicts or [] %}
+    <div class="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900"><span>⚠</span><div>{{ c }}</div></div>
+  {% endfor %}
+  {% if pol.queries %}
+  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+    <span>Queries:</span>{% for q in pol.queries %}<span class="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-600">“{{ q }}”</span>{% endfor %}
+  </div>
+  {% endif %}
+  <div>
+    <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Applicable rules</div>
+    {% for r in pol.rules or [] %}
+      <div class="mb-1.5 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-2">
+        <div class="shrink-0 pt-px">{{ ui.cite(r.citation) }}</div>
+        <div class="text-[12px] leading-snug text-zinc-700">{{ r.rule }}</div>
+      </div>
+    {% else %}
+      <div class="text-[12px] text-zinc-500">No rules extracted.</div>
+    {% endfor %}
+  </div>
+  {% if pol.chunks %}
+  <div>
+    <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Retrieved chunks <span class="font-normal normal-case text-zinc-400">({{ pol.chunks|length }})</span></div>
+    <div class="space-y-1.5">
+    {% for ch in pol.chunks %}
+      {% set sup = ch.status and ch.status != "current" %}
+      <details class="rounded-lg border {{ 'border-amber-200 bg-amber-50/30' if sup else 'border-zinc-200' }}">
+        <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-1.5">
+          {{ ui.cite(ch.citation) }}
+          <span class="min-w-0 flex-1 truncate text-[12px] text-zinc-700">{{ ch.title }}{% if ch.section %} — {{ ch.section }}{% endif %}</span>
+          {% if sup %}<span class="rounded bg-amber-100 px-1.5 py-px text-[10px] font-medium text-amber-800">⚠ {{ ch.status }}</span>{% endif %}
+          {% if ch.score is not none %}
+          <span class="flex items-center gap-1 text-[10.5px] text-zinc-400" title="retrieval score">
+            <span class="h-1 w-10 overflow-hidden rounded-full bg-zinc-100"><span class="block h-full bg-emerald-500" style="width: {{ [[(ch.score or 0) * 100, 0]|max, 100]|min }}%"></span></span>{{ "%.2f"|format(ch.score|float) }}
+          </span>
+          {% endif %}
+        </summary>
+        <div class="border-t border-zinc-100 px-3 py-2 text-[12px] leading-relaxed whitespace-pre-wrap text-zinc-600">{{ ch.text }}</div>
+      </details>
+    {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Knowledge base{% endblock %}
+{% block main %}
+<div class="grid h-full min-h-0 grid-cols-[260px_1fr]">
+  <aside class="min-h-0 overflow-y-auto border-r border-zinc-200 bg-white p-3">
+    <div class="px-2 pb-2 text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">Documents ({{ docs|length }})</div>
+    {% for d in docs %}
+      <a href="#doc-{{ d.doc_id }}-v{{ d.version }}" class="flex items-start gap-2 rounded-md px-2 py-1.5 hover:bg-zinc-50 {{ 'opacity-60' if d.status != 'current' }}">
+        <span class="mt-0.5 font-mono text-[10.5px] font-semibold whitespace-nowrap text-emerald-700">{{ d.doc_id }}{% if d.version %} v{{ d.version }}{% endif %}</span>
+        <span class="min-w-0 flex-1 text-[12px] leading-snug text-zinc-700">{{ d.title }}{% if d.status != "current" %} <span class="rounded bg-amber-100 px-1 text-[10px] text-amber-800">{{ d.status }}</span>{% endif %}</span>
+      </a>
+    {% else %}
+      <div class="px-2 text-xs text-zinc-500">No documents found in <span class="font-mono">kb/</span>.</div>
+    {% endfor %}
+  </aside>
+  <div class="min-h-0 overflow-y-auto" id="kb-main">
+    <div class="mx-auto max-w-3xl px-8 py-6">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Knowledge base</div>
+      <h1 class="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900">Policies &amp; SOPs the agents retrieve from</h1>
+      <p class="mt-1 text-[12.5px] text-zinc-500">Hybrid search (embeddings + keywords) over every section. Superseded versions stay indexed on purpose — the policy agent must prefer the current one.</p>
+
+      <div class="sticky top-0 z-10 -mx-2 mt-4 bg-zinc-50/95 px-2 py-2 backdrop-blur">
+        <div class="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 shadow-sm focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-100">
+          <span class="text-zinc-400">⌕</span>
+          <input type="search" name="q" value="{{ q }}" placeholder="Search the KB — e.g. “refund for 3 days late”, “weak proof of delivery”…"
+                 hx-get="/kb/search" hx-trigger="load[this.value], input changed delay:300ms, search" hx-target="#kb-results" hx-indicator="#kb-spin"
+                 class="flex-1 border-0 bg-transparent p-0 text-[13px] focus:ring-0" {{ 'disabled' if not rag_ok }}>
+          <span id="kb-spin" class="htmx-indicator size-3 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-600"></span>
+        </div>
+        {% if not rag_ok %}<div class="mt-1.5 text-[11.5px] text-amber-700">The search index isn't available yet — you can still browse the documents below.</div>{% endif %}
+      </div>
+      <div id="kb-results" class="mt-2"></div>
+
+      <div class="mt-6 space-y-8">
+      {% for d in docs %}
+        <article id="doc-{{ d.doc_id }}-v{{ d.version }}" class="scroll-mt-16 rounded-xl border bg-white {{ 'border-amber-200' if d.status != 'current' else 'border-zinc-200' }}">
+          <header class="flex flex-wrap items-center gap-2 border-b border-zinc-100 px-5 py-3">
+            <span class="font-mono text-[12px] font-semibold text-emerald-700">{{ d.doc_id }}{% if d.version %} v{{ d.version }}{% endif %}</span>
+            <h2 class="text-[14px] font-semibold text-zinc-900">{{ d.title }}</h2>
+            {% if d.status == "current" %}<span class="rounded bg-emerald-50 px-1.5 py-px text-[10.5px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">current</span>
+            {% else %}<span class="rounded bg-amber-100 px-1.5 py-px text-[10.5px] font-medium text-amber-800">⚠ {{ d.status }}{% if d.superseded_by %} → {{ d.superseded_by }}{% endif %}</span>{% endif %}
+            {% if d.effective %}<span class="ml-auto text-[11px] text-zinc-400">effective {{ d.effective }}</span>{% endif %}
+          </header>
+          {% if d.intro %}<div class="kb-prose px-5 pt-3">{{ d.intro|md }}</div>{% endif %}
+          <div class="divide-y divide-zinc-100">
+          {% for s in d.sections %}
+            <section id="{{ s.citation|anchor }}" class="kb-section scroll-mt-16 px-5 py-3">
+              <div class="mb-1 flex items-center gap-2">
+                <h3 class="text-[13px] font-semibold text-zinc-800">{{ s.heading or s.section }}</h3>
+                <a href="#{{ s.citation|anchor }}" class="ml-auto font-mono text-[10.5px] text-zinc-400 hover:text-emerald-700">{{ s.citation }}</a>
+              </div>
+              <div class="kb-prose">{{ s.text|md }}</div>
+            </section>
+          {% endfor %}
+          </div>
+        </article>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

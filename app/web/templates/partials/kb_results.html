@@ -1,0 +1,22 @@
+{% import "_macros.html" as ui %}
+{% if error %}
+  <div class="rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800 ring-1 ring-inset ring-amber-200">{{ error }}</div>
+{% elif q %}
+  <div class="mb-1.5 text-[11px] text-zinc-500">{{ results|length }} result{{ "s" if results|length != 1 }} for “{{ q }}”</div>
+  <div class="space-y-2">
+  {% for r in results %}
+    {% set sup = r.status and r.status != "current" %}
+    <div class="rounded-lg border bg-white p-3 {{ 'border-amber-200' if sup else 'border-zinc-200' }}">
+      <div class="flex flex-wrap items-center gap-2">
+        {{ ui.cite(r.citation) }}
+        <a href="#{{ r.citation|anchor }}" class="text-[12.5px] font-medium text-zinc-800 hover:underline">{{ r.title }}{% if r.section %} — {{ r.section }}{% endif %}</a>
+        {% if sup %}<span class="rounded bg-amber-100 px-1.5 py-px text-[10.5px] font-medium text-amber-800">⚠ {{ r.status }} — do not apply</span>{% endif %}
+        {% if r.score is not none %}<span class="ml-auto font-mono text-[10.5px] text-zinc-400">score {{ "%.3f"|format(r.score|float) }}</span>{% endif %}
+      </div>
+      <div class="mt-1.5 line-clamp-4 text-[12px] leading-relaxed whitespace-pre-wrap text-zinc-600">{{ r.text }}</div>
+    </div>
+  {% else %}
+    <div class="rounded-lg border border-dashed border-zinc-300 px-3 py-4 text-center text-[12px] text-zinc-500">No matches.</div>
+  {% endfor %}
+  </div>
+{% endif %}

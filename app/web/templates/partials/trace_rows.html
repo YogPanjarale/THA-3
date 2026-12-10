@@ -1,0 +1,19 @@
+{% import "_macros.html" as ui %}
+{% for e in events %}
+<div id="ev-{{ e.id }}" class="trace-row group flex items-start gap-2 px-3 py-1.5 {{ 'bg-violet-50/50' if e.kind in ('plan','replan') else ('bg-rose-50/50' if e.kind in ('tool_error','guard') else ('bg-amber-50/40' if e.kind in ('fallback','warning') else ('bg-orange-50/50' if e.kind == 'approval' else ''))) }}">
+  <span class="w-[52px] shrink-0 pt-0.5 font-mono text-[10.5px] text-zinc-400">{{ e.ts|hhmmss }}</span>
+  <span class="w-[92px] shrink-0 pt-px">{{ ui.agent_pill(e.agent) }}</span>
+  {{ ui.kind_icon(e.kind) }}
+  <div class="min-w-0 flex-1">
+    {% if e.detail is not none %}
+    <details>
+      <summary class="cursor-pointer list-none text-[12px] leading-5 text-zinc-700 hover:text-zinc-950"><span class="mr-1 inline-block text-[9px] text-zinc-400 transition-transform details-caret">▶</span>{{ e.title }}</summary>
+      <pre class="mt-1 max-h-72 overflow-auto rounded-md bg-zinc-900 p-2 font-mono text-[11px] leading-relaxed text-zinc-100">{{ e.detail|pretty_json }}</pre>
+    </details>
+    {% else %}
+    <div class="text-[12px] leading-5 text-zinc-700"><span class="mr-1 inline-block w-[9px]"></span>{{ e.title }}</div>
+    {% endif %}
+  </div>
+  <span class="shrink-0 pt-0.5 text-[10px] text-zinc-300 opacity-0 group-hover:opacity-100">{{ e.kind }}</span>
+</div>
+{% endfor %}

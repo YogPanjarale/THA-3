@@ -1,0 +1,47 @@
+{% import "_macros.html" as ui %}
+{% if not plan %}
+  {% if busy %}
+    <div class="flex items-center justify-center gap-2 py-8 text-xs text-zinc-500"><span class="size-3 animate-spin rounded-full border-2 border-violet-200 border-t-violet-600"></span>The planner is building a task graph…</div>
+  {% else %}
+    {{ ui.empty("No plan yet", "The planner agent will lay out tasks (investigate → policy → resolve → QA → reply) once intake is done.", "🗺") }}
+  {% endif %}
+{% else %}
+{% set multi = rounds|length > 1 %}
+<div class="space-y-3">
+{% for rnd, tasks in rounds %}
+  {% set latest = loop.last %}
+  <div>
+    {% if multi %}
+    <div class="mb-1.5 flex items-center gap-2">
+      <span class="rounded-full px-2 py-0.5 text-[10.5px] font-semibold {{ 'bg-violet-600 text-white' if latest else 'bg-zinc-200 text-zinc-600' }}">{{ '🔁 ' if not loop.first }}Round {{ rnd }}</span>
+      <span class="text-[11px] text-zinc-400">{{ 'current plan' if latest else ('original plan' if loop.first else 'replanned') }}</span>
+      <span class="h-px flex-1 bg-zinc-200"></span>
+    </div>
+    {% endif %}
+    <ol class="relative">
+    {% for t in tasks %}
+      {% set st = t.status or "pending" %}
+      {% set faded = st in ("superseded", "skipped") %}
+      <li class="relative flex gap-2.5 pb-2 {{ 'opacity-50' if faded }}">
+        {% if not loop.last %}<span class="absolute top-6 bottom-0 left-[9.5px] w-px {{ 'bg-emerald-300' if st == 'done' else 'bg-zinc-200' }}"></span>{% endif %}
+        <div class="relative z-[1] pt-0.5">{{ ui.task_icon(st) }}</div>
+        <div class="min-w-0 flex-1 rounded-lg border bg-white px-2.5 py-1.5 {{ 'border-blue-300 ring-2 ring-blue-100' if st == 'running' else ('border-rose-200' if st == 'failed' else 'border-zinc-200') }}">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-mono text-[11px] font-semibold text-zinc-500">{{ t.id }}</span>
+            <span class="text-[12px] font-medium {{ 'line-through text-zinc-400' if st == 'superseded' else 'text-zinc-800' }}">{{ t.type|humanize }}</span>
+            {{ ui.agent_pill(t.agent) }}
+            {% if t.depends_on %}<span class="font-mono text-[10.5px] text-zinc-400" title="depends on">← {{ t.depends_on|join(", ") }}</span>{% endif %}
+            <span class="ml-auto text-[10.5px] {{ {'running':'text-blue-600','done':'text-emerald-600','failed':'text-rose-600'}.get(st, 'text-zinc-400') }}">{{ st }}</span>
+          </div>
+          {% if t.goal %}<div class="mt-0.5 text-[12px] leading-snug text-zinc-600 {{ 'line-through' if st == 'superseded' }}">{{ t.goal }}</div>{% endif %}
+          {% if t.result %}
+            <div class="mt-1 rounded bg-zinc-50 px-2 py-1 text-[11.5px] leading-snug whitespace-pre-wrap {{ 'text-rose-700' if st == 'failed' else 'text-zinc-600' }}">{% if t.result is mapping or (t.result is iterable and t.result is not string) %}{{ t.result|pretty_json }}{% else %}{{ t.result }}{% endif %}</div>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+    </ol>
+  </div>
+{% endfor %}
+</div>
+{% endif %}

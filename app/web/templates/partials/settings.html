@@ -1,0 +1,44 @@
+{% import "_macros.html" as ui %}
+{% set s = settings %}
+<div class="rounded-xl border border-zinc-200 bg-white">
+  <div class="flex items-center gap-2 border-b border-zinc-100 px-3.5 py-2">
+    <span class="text-[12.5px] font-semibold text-zinc-700">Settings &amp; chaos</span>
+    {% set mode = llm_mode() %}
+    <span class="ml-auto max-w-[60%] truncate rounded-full px-2 py-0.5 text-[10.5px] font-medium {{ 'bg-zinc-100 text-zinc-600' if 'mock' in mode|lower else 'bg-emerald-50 text-emerald-700' }}" title="{{ mode }}">{{ mode }}</span>
+  </div>
+  <form hx-post="/settings" hx-trigger="change" hx-target="#settings" hx-swap="innerHTML" class="space-y-3 p-3.5">
+    <input type="hidden" name="llm_present" value="1">
+    <div class="grid grid-cols-2 gap-2.5">
+      <label class="block">
+        <span class="text-[11px] text-zinc-500">Auto-approve limit</span>
+        <span class="mt-0.5 flex items-center rounded-lg border border-zinc-200 focus-within:border-indigo-400"><span class="pl-2 text-zinc-400">₹</span><input type="number" min="0" step="50" name="auto_approve_limit" value="{{ s.auto_approve_limit }}" class="w-full border-0 bg-transparent px-1.5 py-1 text-[12.5px] focus:ring-0"></span>
+      </label>
+      <label class="block">
+        <span class="text-[11px] text-zinc-500">Min confidence</span>
+        <input type="number" min="0" max="1" step="0.05" name="min_confidence" value="{{ s.min_confidence }}" class="mt-0.5 w-full rounded-lg border-zinc-200 px-2 py-1 text-[12.5px] focus:border-indigo-400 focus:ring-indigo-400">
+      </label>
+    </div>
+    <label class="flex cursor-pointer items-center justify-between rounded-lg bg-zinc-50 px-2.5 py-2">
+      <span><span class="block text-[12px] font-medium text-zinc-700">LLM agents</span><span class="block text-[11px] text-zinc-500">off = rule-based mock agents</span></span>
+      <input type="checkbox" name="llm_enabled" value="1" {{ 'checked' if s.llm_enabled in ('1', 'true', 'True') }} class="peer sr-only">
+      <span class="relative h-5 w-9 rounded-full bg-zinc-300 transition peer-checked:bg-indigo-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"></span>
+    </label>
+    <div>
+      <div class="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">🌪 Chaos <span class="font-normal normal-case text-zinc-400">— break tools to watch the planner adapt</span></div>
+      <div class="space-y-1.5">
+        {% for key, label, opts in [("chaos_tracking", "Tracking API", ["ok", "down", "stale"]), ("chaos_partner_app", "Partner app", ["ok", "down"]), ("chaos_payments", "Payments", ["ok", "down"])] %}
+        <label class="flex items-center justify-between gap-2">
+          <span class="text-[12px] text-zinc-700">{{ label }}</span>
+          <select name="{{ key }}" class="rounded-md border-zinc-200 py-0.5 pr-7 pl-2 text-[12px] {{ 'bg-emerald-50 text-emerald-800' if s[key] == 'ok' else 'bg-rose-50 text-rose-700 font-semibold' }}">
+            {% for o in opts %}<option value="{{ o }}" {{ 'selected' if s[key] == o }}>{{ o }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {{ ui.flash_msg(flash, error) }}
+  </form>
+  <div class="border-t border-zinc-100 px-3.5 py-2.5">
+    <button hx-post="/reset" hx-confirm="Reset all demo data? Cases, messages and approvals will be wiped and reseeded." class="w-full rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50">Reset demo data</button>
+  </div>
+</div>

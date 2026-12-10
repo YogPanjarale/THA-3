@@ -1,0 +1,22 @@
+{% import "_macros.html" as ui %}
+<div class="rounded-xl border border-zinc-200 bg-white">
+  <div class="flex items-center gap-2 border-b border-zinc-100 px-3.5 py-2">
+    <span class="text-[12.5px] font-semibold text-zinc-700">Take over</span>
+    <span class="text-[11px] text-zinc-400">reply as a human agent</span>
+  </div>
+  <div class="space-y-2.5 p-3.5">
+    <form hx-post="/cases/{{ case.id }}/reply" hx-target="#takeover" hx-swap="innerHTML" hx-disabled-elt="find button" class="space-y-1.5">
+      <textarea name="text" rows="2" placeholder="Message to the customer…" class="w-full rounded-lg border-zinc-200 text-[12px] focus:border-orange-400 focus:ring-orange-400"></textarea>
+      <button class="w-full rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-400 disabled:opacity-50">Send as human agent</button>
+    </form>
+    <form hx-post="/cases/{{ case.id }}/handback" hx-target="#takeover" hx-swap="innerHTML" hx-disabled-elt="find button" class="space-y-1.5 border-t border-zinc-100 pt-2.5">
+      <input name="note" placeholder="Guidance for the agents, e.g. “offer reship instead”" class="w-full rounded-lg border-zinc-200 text-[12px] focus:border-indigo-400 focus:ring-indigo-400">
+      <div class="flex gap-2">
+        <button class="flex-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50">↩ Hand back to AI</button>
+        <button type="button" hx-post="/cases/{{ case.id }}/close" hx-target="#takeover" hx-swap="innerHTML" hx-include="closest form" hx-confirm="Close case {{ case.id }} as resolved?" {{ 'disabled' if case.status == 'resolved' }}
+                class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-40">Close case</button>
+      </div>
+    </form>
+    {{ ui.flash_msg(flash, error) }}
+  </div>
+</div>

@@ -1,0 +1,87 @@
+{# Shared UI atoms. Class strings are spelled out in full so Tailwind can see them. #}
+{% set AGENT = {
+  "intake":       ("bg-sky-50 text-sky-700 ring-sky-200", "bg-sky-500"),
+  "planner":      ("bg-violet-50 text-violet-700 ring-violet-200", "bg-violet-500"),
+  "investigator": ("bg-amber-50 text-amber-800 ring-amber-200", "bg-amber-500"),
+  "policy":       ("bg-emerald-50 text-emerald-700 ring-emerald-200", "bg-emerald-500"),
+  "resolution":   ("bg-indigo-50 text-indigo-700 ring-indigo-200", "bg-indigo-500"),
+  "qa":           ("bg-rose-50 text-rose-700 ring-rose-200", "bg-rose-500"),
+  "executor":     ("bg-slate-100 text-slate-700 ring-slate-300", "bg-slate-500"),
+  "communicator": ("bg-teal-50 text-teal-700 ring-teal-200", "bg-teal-500"),
+  "supervisor":   ("bg-orange-50 text-orange-700 ring-orange-200", "bg-orange-500"),
+  "customer":     ("bg-zinc-100 text-zinc-700 ring-zinc-200", "bg-zinc-500"),
+  "system":       ("bg-white text-zinc-500 ring-zinc-200", "bg-zinc-300"),
+} %}
+
+{% macro agent_pill(agent, size="sm") -%}
+{%- set a = AGENT.get(agent, AGENT["system"]) -%}
+<span class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium ring-1 ring-inset {{ a[0] }}"><span class="size-1.5 rounded-full {{ a[1] }}"></span>{{ agent or "system" }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{%- set S = {
+  "active": "bg-blue-50 text-blue-700 ring-blue-200",
+  "waiting_customer": "bg-amber-50 text-amber-800 ring-amber-200",
+  "waiting_approval": "bg-orange-50 text-orange-700 ring-orange-200",
+  "resolved": "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  "escalated": "bg-rose-50 text-rose-700 ring-rose-200",
+} -%}
+<span class="inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ S.get(status, 'bg-zinc-100 text-zinc-600 ring-zinc-200') }}">{{ (status or "new")|humanize }}</span>
+{%- endmacro %}
+
+{% macro priority_badge(p) -%}
+{%- set P = {"P1": "bg-rose-600 text-white", "P2": "bg-amber-500 text-white", "P3": "bg-zinc-200 text-zinc-700"} -%}
+<span class="inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold {{ P.get(p, 'bg-zinc-200 text-zinc-700') }}">{{ p or "P3" }}</span>
+{%- endmacro %}
+
+{% macro sentiment_badge(s) -%}
+{%- set M = {"calm": ("🙂", "text-emerald-700"), "frustrated": ("😕", "text-amber-700"), "angry": ("😠", "text-rose-700")} -%}
+{%- if s %}<span class="inline-flex items-center gap-1 text-[11px] {{ M.get(s, ('•', 'text-zinc-600'))[1] }}">{{ M.get(s, ('•', ''))[0] }} {{ s }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro chip(text, cls="bg-zinc-100 text-zinc-700") -%}
+<span class="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] {{ cls }}">{{ text|humanize }}</span>
+{%- endmacro %}
+
+{% macro cite(c) -%}
+<a href="/kb#{{ c|anchor }}" target="_blank" class="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50/60 px-1.5 py-px font-mono text-[10.5px] text-emerald-800 hover:border-emerald-400 hover:bg-emerald-50" title="Open {{ c }} in the knowledge base"><svg class="size-2.5" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h7l3 3v9H3z" opacity=".25"/><path d="M3 1.5h7.2L13.5 4.8V14.5h-11v-13zm1 1v11h8.5V5.2L9.8 2.5z"/></svg>{{ c }}</a>
+{%- endmacro %}
+
+{% macro kind_icon(kind) -%}
+{%- set K = {
+  "tool": ("🔧", "Tool call"), "tool_error": ("✗", "Tool error"), "llm": ("✨", "LLM call"), "plan": ("🗺", "Plan"),
+  "replan": ("🔁", "Replan"), "decision": ("⚖", "Decision"), "approval": ("🛡", "Approval"), "guard": ("🚧", "Guardrail"),
+  "fallback": ("⚠", "Fallback"), "warning": ("⚠", "Warning"), "message": ("💬", "Message"), "info": ("•", "Info"),
+} -%}
+{%- set k = K.get(kind, ("•", kind)) -%}
+<span class="grid size-5 shrink-0 place-items-center rounded text-[12px] leading-none {{ 'bg-rose-100 text-rose-700 font-bold' if kind == 'tool_error' else ('bg-amber-100 text-amber-700' if kind in ('fallback','warning') else ('text-zinc-400' if kind == 'info' else '')) }}" title="{{ k[1] }}">{{ k[0] }}</span>
+{%- endmacro %}
+
+{% macro task_icon(status) -%}
+{%- if status == "running" -%}
+<span class="grid size-5 place-items-center rounded-full bg-blue-50"><span class="size-3 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600"></span></span>
+{%- elif status == "done" -%}
+<span class="grid size-5 place-items-center rounded-full bg-emerald-500 text-[11px] font-bold text-white">✓</span>
+{%- elif status == "failed" -%}
+<span class="grid size-5 place-items-center rounded-full bg-rose-500 text-[11px] font-bold text-white">✗</span>
+{%- elif status == "skipped" -%}
+<span class="grid size-5 place-items-center rounded-full bg-zinc-200 text-[11px] font-bold text-zinc-500">–</span>
+{%- elif status == "superseded" -%}
+<span class="grid size-5 place-items-center rounded-full border border-dashed border-zinc-300 text-[10px] text-zinc-400">↺</span>
+{%- else -%}
+<span class="grid size-5 place-items-center rounded-full border-2 border-zinc-300 bg-white"></span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro empty(title, body="", icon="◌") -%}
+<div class="flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center">
+  <div class="grid size-9 place-items-center rounded-full bg-zinc-100 text-base text-zinc-400">{{ icon }}</div>
+  <div class="text-[13px] font-medium text-zinc-700">{{ title }}</div>
+  {% if body %}<div class="max-w-xs text-xs leading-relaxed text-zinc-500">{{ body }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro flash_msg(flash, error) -%}
+{% if error %}<div class="mt-2 rounded-md bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700 ring-1 ring-inset ring-rose-200">{{ error }}</div>{% endif %}
+{% if flash %}<div class="fade-out mt-2 rounded-md bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-700 ring-1 ring-inset ring-emerald-200">{{ flash }}</div>{% endif %}
+{%- endmacro %}

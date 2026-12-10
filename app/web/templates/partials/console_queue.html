@@ -1,0 +1,35 @@
+{% import "_macros.html" as ui %}
+<div class="space-y-2">
+{% for a in approvals %}
+  {% set p = a.proposal or {} %}
+  {% set c = cases.get(a.case_id) or {} %}
+  {% set cu = cmap.get(c.customer_id) %}
+  <div class="rounded-xl border border-orange-200 bg-white p-3 shadow-sm">
+    <div class="flex items-center gap-2">
+      <a href="/?case={{ a.case_id }}" class="font-mono text-[12px] font-semibold text-indigo-700 hover:underline">{{ a.case_id }}</a>
+      {% if c.priority %}{{ ui.priority_badge(c.priority) }}{% endif %}
+      <span class="truncate text-[11.5px] text-zinc-500">{{ cu.name if cu else "Guest" }}{% if c.awb %} · <span class="font-mono">{{ c.awb }}</span>{% endif %}</span>
+      <span class="ml-auto font-mono text-[10.5px] text-zinc-400">{{ a.created|hhmmss }}</span>
+    </div>
+    <div class="mt-1.5 flex flex-wrap gap-1">
+      {% for x in p.actions or [] %}<span class="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[11.5px] text-zinc-700">{{ x.type|humanize }}{% if x.amount %} <b class="font-mono">{{ x.amount|inr }}</b>{% endif %}</span>{% endfor %}
+      {% if p.confidence is not none %}<span class="rounded-md bg-zinc-50 px-1.5 py-0.5 text-[11px] text-zinc-500">conf {{ ((p.confidence or 0) * 100)|round|int }}%</span>{% endif %}
+    </div>
+    {% if a.reasons %}<div class="mt-1 line-clamp-2 text-[11.5px] text-zinc-500">⚑ {{ a.reasons|join(" · ") }}</div>{% endif %}
+    <form hx-post="/approvals/{{ a.id }}/decide" hx-target="#queue" hx-swap="innerHTML" hx-disabled-elt="find button" class="mt-2 flex items-center gap-1.5">
+      <input type="hidden" name="return" value="queue">
+      <input name="note" placeholder="Note (required to reject)" class="min-w-0 flex-1 rounded-md border-zinc-200 px-2 py-1 text-[11.5px] focus:border-indigo-400 focus:ring-indigo-400">
+      <button name="decision" value="approve" class="rounded-md bg-emerald-600 px-2.5 py-1 text-[11.5px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">Approve</button>
+      <button name="decision" value="reject" class="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11.5px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50">Reject</button>
+      <a href="/?case={{ a.case_id }}" class="rounded-md border border-zinc-200 px-2 py-1 text-[11.5px] text-zinc-600 hover:bg-zinc-50" title="Open case">↗</a>
+    </form>
+    {% if error and error_id == a.id %}<div class="mt-1.5 rounded bg-rose-50 px-2 py-1 text-[11.5px] text-rose-700">{{ error }}</div>{% endif %}
+  </div>
+{% else %}
+  <div class="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-8 text-center">
+    <div class="text-[13px] font-medium text-zinc-700">Queue is clear ✓</div>
+    <div class="mt-1 text-xs text-zinc-500">Proposals that exceed AI limits land here for sign-off.</div>
+  </div>
+{% endfor %}
+{% if error and not error_id %}<div class="rounded bg-rose-50 px-2 py-1 text-[11.5px] text-rose-700">{{ error }}</div>{% endif %}
+</div>

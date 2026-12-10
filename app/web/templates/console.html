@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Supervisor console{% endblock %}
+{% block main %}
+<div class="h-full overflow-y-auto">
+  <div class="mx-auto max-w-[1400px] px-6 py-5">
+    <div class="flex items-end gap-4">
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-orange-600">Supervisor console</div>
+        <h1 class="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900">Queue &amp; operations</h1>
+      </div>
+      <div class="ml-auto flex items-center gap-3">
+        <span id="inbox-msg"></span>
+        <button hx-post="/console/inbox" hx-target="#inbox-msg" hx-disabled-elt="this" hx-indicator="#inbox-spin"
+                class="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-zinc-700 disabled:opacity-60">
+          <span id="inbox-spin" class="htmx-indicator size-3 animate-spin rounded-full border-2 border-zinc-500 border-t-white"></span>📥 Load 12 inbox tickets
+        </button>
+      </div>
+    </div>
+
+    <div id="metrics" class="mt-4" hx-get="/console/metrics" hx-trigger="load, every 2s" hx-swap="innerHTML">
+      <div class="h-[74px] rounded-xl border border-zinc-200 bg-white"></div>
+    </div>
+
+    <div class="mt-5 grid grid-cols-[minmax(320px,1fr)_2.3fr] gap-5">
+      <section>
+        <div class="mb-2 flex items-center gap-2"><h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Approval queue</h2></div>
+        <div id="queue" hx-get="/console/queue" hx-trigger="load, every 2s [!document.activeElement || !document.activeElement.closest('#queue')]" hx-swap="innerHTML">
+          <div class="h-24 rounded-xl border border-zinc-200 bg-white"></div>
+        </div>
+      </section>
+      <section>
+        <div hx-get="/console/cases?status={{ status }}" hx-trigger="load" hx-swap="outerHTML">
+          <div class="h-48 rounded-xl border border-zinc-200 bg-white"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

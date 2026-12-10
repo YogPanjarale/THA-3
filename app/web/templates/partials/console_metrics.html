@@ -1,0 +1,18 @@
+{% set by = m.by_status or {} %}
+<div class="grid grid-cols-7 divide-x divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+  {% for label, value, sub, accent in [
+    ("Total cases", m.total or 0, (by.get("active", 0)) ~ " active", "text-zinc-900"),
+    ("Auto-resolved", (m.auto_rate or 0) ~ "%", (m.resolved_auto or 0) ~ " with no human", "text-emerald-600"),
+    ("Pending approvals", m.pending_approvals or 0, "waiting on a supervisor", "text-orange-600" if m.pending_approvals else "text-zinc-900"),
+    ("Escalated", by.get("escalated", 0), "handed to humans", "text-rose-600" if by.get("escalated") else "text-zinc-900"),
+    ("Human touches", m.human_touches or 0, "approvals, replies, handbacks", "text-zinc-900"),
+    ("Compensation issued", m.compensation_issued|inr, "refunds + vouchers", "text-indigo-600"),
+    ("LLM calls", m.llm_calls or 0, "across all cases", "text-zinc-900"),
+  ] %}
+  <div class="px-4 py-3">
+    <div class="text-[11px] text-zinc-500">{{ label }}</div>
+    <div class="mt-0.5 text-[20px] font-semibold tracking-tight tabular-nums {{ accent }}">{{ value }}</div>
+    <div class="text-[10.5px] text-zinc-400">{{ sub }}</div>
+  </div>
+  {% endfor %}
+</div>

@@ -5,3 +5,4 @@ __pycache__/
 var/
 .pytest_cache/
 eval/results/*.log
+THA-3.docx

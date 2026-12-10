@@ -11,3 +11,4 @@ docs/report/*.log
 docs/report/*.out
 docs/report/*.toc
 docs/report/report.pdf
+docs/report/demo.pdf

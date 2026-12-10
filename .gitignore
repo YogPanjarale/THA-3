@@ -27,3 +27,4 @@ scripts/export_trace.py
 eval/results/*.json
 !eval/results/latest.json
 submission/
+*.zip

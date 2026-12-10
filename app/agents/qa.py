@@ -83,7 +83,9 @@ def run(state):
         if errors:
             reasons.append("QA problems not fixed after revisions: " + " ".join(errors))
         if proposal.get("needs") == "human_review":
-            reasons.append("High-value item — human review required (SOP-DMG §3).")
+            calc_flag = any(c.get("needs") == "human_review" for c in (proposal.get("calculator") or {}).values())
+            reasons.append("High-value item — human review required (SOP-DMG §3)." if calc_flag else
+                           "Resolution agent asked for a human review: " + (proposal.get("rationale") or "")[:160])
         verdict = "needs_human" if reasons else "auto_approve"
         if verdict == "needs_human":
             triggers = add_trigger(state, "needs_approval", reasons[0])

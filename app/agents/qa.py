@@ -25,13 +25,16 @@ def run(state):
 
     allowed = [o for c in (proposal.get("calculator") or {}).values() for o in c.get("options", [])]
     required = [r for c in (proposal.get("calculator") or {}).values() for r in c.get("required", [])]
+    tr = ev.get("tracking") or {}
+    if tr.get("stale") and order and order.get("status") not in ("delivered",):
+        required.append("followup")  # SOP-SLA §3: stale tracking > 72 h → raise a hub query
     errs = policy_engine.validate(actions, allowed, order, required)
     checks.append({"name": "Amounts & actions within policy", "ok": not errs, "detail": "; ".join(errs) or "ok"})
     errors += errs
 
     retrieved = {c["citation"] for c in (state.get("policy") or {}).get("chunks") or []}
     calc = {c for v in (proposal.get("calculator") or {}).values() for c in v.get("citations", [])}
-    other = {"SOP-ADR v3 §1", "SOP-ADR v3 §2", "SOP-ADR v3 §3", "SOP-SLA v4 §5"}
+    other = {"SOP-ADR v3 §1", "SOP-ADR v3 §2", "SOP-ADR v3 §3", "SOP-SLA v4 §3", "SOP-SLA v4 §5"}
     bad = [c for c in proposal.get("citations") or [] if c not in retrieved | calc | other]
     checks.append({"name": "Citations grounded in retrieved policy", "ok": not bad,
                    "detail": ("Unsupported: " + ", ".join(bad)) if bad else f"{len(proposal.get('citations') or [])} ok"})

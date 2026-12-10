@@ -13,7 +13,8 @@ SYSTEM = """You are the Resolution agent of a parcel-delivery support desk. Deci
 Use calculate_compensation (issue = delay | lost | damaged | not_received) for any money or reship, and
 check_address_change for address requests. Never exceed what the calculator allows; amounts must come from it.
 Action types: refund, voucher, reship, reschedule, reattempt, address_update, hold_at_hub, partner_investigation,
-followup, none. Respect the customer's latest preference when policy allows it. Do not give both a full refund
+followup, none. If tracking is stale (>72 h, not delivered) include a followup for the hub query (SOP-SLA §3).
+Respect the customer's latest preference when policy allows it. Do not give both a full refund
 and a reship for the same issue. Cite only the policy citations given to you.
 Final JSON: {"actions": [{"type": "...", "amount": number|null, "params": {}, "reason": "..."}],
 "rationale": "2-3 sentences", "citations": ["POL-REF v3 §2"], "confidence": 0-1,
@@ -81,6 +82,10 @@ def _rules(state, comp: dict, memory: list[str]) -> dict:
     if "reschedule" in intents and order and order["status"] != "delivered" and \
             not any(a["type"] in ("reattempt", "reschedule") for a in actions):
         actions.append({"type": "reschedule", "amount": None, "params": {}, "reason": "Customer asked to reschedule"})
+    if (ev.get("tracking") or {}).get("stale") and order.get("status") != "delivered" and needs is None:
+        actions.append({"type": "followup", "amount": None, "params": {"hours": 24},
+                        "reason": "Tracking stale > 72 h — hub query raised (SOP-SLA §3)"})
+        cites.append("SOP-SLA v4 §3")
     if ev.get("failures") and not ev.get("tracking"):
         actions.append({"type": "followup", "amount": None, "params": {"hours": 4},
                         "reason": "Tracking unavailable — follow up within 4 h (SOP-SLA §5)"})

@@ -144,7 +144,7 @@ def validate(actions: list[dict], allowed: list[dict], order: dict | None, requi
     errors = []
     for r in dict.fromkeys(required):
         if r not in {a.get("type") for a in actions}:
-            ref = "POL-REF v3 §4" if r == "partner_investigation" else "POL-REF v3 §2"
+            ref = {"partner_investigation": "POL-REF v3 §4", "followup": "SOP-SLA v4 §3"}.get(r, "POL-REF v3 §2")
             errors.append(f"Policy requires a {r.replace('_', ' ')} for this case ({ref}) — the customer is entitled to it.")
     allowed_max = {}
     for opt in allowed:

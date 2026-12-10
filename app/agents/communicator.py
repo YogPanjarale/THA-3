@@ -81,7 +81,9 @@ def reply(state):
                         f"Decision rationale: {(state.get('proposal') or {}).get('rationale')}\n"
                         f"Supervisor decision note: {pending.get('note') or '-'}", tier="fast", max_tokens=700)
     if out and out.get("reply"):
-        text, cites = out["reply"].strip(), [c for c in out.get("citations") or [] if isinstance(c, str)]
+        norm = lambda s: s.replace("\u202f", " ").replace("\u00a0", " ").replace("\u2011", "-")
+        text = norm(out["reply"].strip())
+        cites = [norm(c).strip("[] ") for c in out.get("citations") or [] if isinstance(c, str)]
     else:
         text, cites = _template_reply(state)
     text = f"{text}\n\n{SIGN}"

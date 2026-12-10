@@ -167,11 +167,8 @@ Answer the customer helpfully using the company policies below. You have no tool
 
 
 def run_baseline(names, service, llm, config):
-    from app import rag
-    kb = "\n\n".join(f"[{c['citation']}] {c['text'][:500]}" for c in rag._load_chunks()[0]) if hasattr(rag, "_load_chunks") else ""
-    if not kb:
-        kb = "\n\n".join(p.read_text(encoding="utf-8")[:1800] for p in sorted(config.KB_DIR.glob("*.md")))
-    kb = kb[:9000]
+    # the chatbot gets the same policy documents, pasted into its prompt (trimmed to fit free-tier limits)
+    kb = "\n\n".join(p.read_text(encoding="utf-8")[:1500] for p in sorted(config.KB_DIR.glob("*.md")))[:12000]
     rows = []
     for name in names:
         scen = service.SCENARIOS[CASES[name].get("scenario", name)]

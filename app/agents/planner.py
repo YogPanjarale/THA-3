@@ -293,6 +293,22 @@ def run(state):
             t["depends_on"] = [d for d in t["depends_on"] if d not in failed]
 
     nxt = _ready(plan)
+    # adapt to intermediate results: an information-only request that the evidence already answers
+    # needs no resolution / QA / execution — skip that branch instead of running it
+    facts, ev = state.get("facts") or {}, state.get("evidence") or {}
+    info_only = set(facts.get("intents") or []) <= {"track", "general_question", "other"}
+    if nxt and nxt["type"] == "propose_resolution" and info_only and (ev.get("tracking") or not ev.get("order")):
+        skip = {nxt["id"]}
+        for t in plan:  # downstream of the skipped task
+            if t["status"] == "pending" and t["type"] in ("qa_review", "execute_actions", "human_approval") \
+                    and (set(t["depends_on"]) & skip or t["type"] != "qa_review"):
+                skip.add(t["id"])
+        for t in plan:
+            if t["id"] in skip:
+                t["status"], t["result"] = "skipped", "not needed — information request already answered"
+        events.emit(case_id, "planner", "decision", "Skipping resolution branch: the evidence already answers "
+                    "this information request", {"skipped": sorted(skip)})
+        nxt = _ready(plan)
     if nxt is None:
         pending = [t for t in plan if t["status"] == "pending"]
         if pending:  # deadlock — should not happen; unblock the first one

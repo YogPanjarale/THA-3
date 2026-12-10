@@ -24,7 +24,8 @@ def run(state):
     checks, errors = [], []
 
     allowed = [o for c in (proposal.get("calculator") or {}).values() for o in c.get("options", [])]
-    errs = policy_engine.validate(actions, allowed, order)
+    required = [r for c in (proposal.get("calculator") or {}).values() for r in c.get("required", [])]
+    errs = policy_engine.validate(actions, allowed, order, required)
     checks.append({"name": "Amounts & actions within policy", "ok": not errs, "detail": "; ".join(errs) or "ok"})
     errors += errs
 
@@ -48,7 +49,8 @@ def run(state):
                    "detail": f"customer wants {pref}; proposal {', '.join(sorted(types))}"})
 
     pre_reasons = policy_engine.approval_reasons(actions, facts, ev, float(proposal.get("confidence") or 0), settings, order)
-    critic = None if (pre_reasons or errors) else llm.chat_json(case_id, "qa", "critic review", CRITIC,
+    consequential = any(a.get("type") not in ("none", "followup") for a in actions)
+    critic = None if (pre_reasons or errors or not consequential) else llm.chat_json(case_id, "qa", "critic review", CRITIC,
                            f"Customer: {facts.get('summary')} (wants {pref})\nEvidence:\n{evidence_brief(ev)}\n"
                            f"Policy:\n{rules_brief(state.get('policy'))}\nProposal: {j(actions)}\n"
                            f"Rationale: {proposal.get('rationale')}\nCalculator facts: "

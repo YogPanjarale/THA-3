@@ -105,6 +105,7 @@ def compensation(o: dict, c: dict, issue: str, today: date, disruptions: list[di
         out.update(pod_strength=strength)
         out["citations"] += ["POL-REF v3 §4", "SOP-LNR v2 §3"]
         out["options"].append({"type": "partner_investigation", "amount": None, "note": "48 h partner investigation"})
+        out["required"] = ["partner_investigation"]
         if strength == "strong":
             out["notes"].append("Strong proof of delivery — no immediate refund; investigate first.")
         elif value <= 2000:
@@ -136,9 +137,12 @@ def money_total(actions: list[dict]) -> float:
     return sum(float(a.get("amount") or 0) for a in actions if a.get("type") in MONEY_TYPES)
 
 
-def validate(actions: list[dict], allowed: list[dict], order: dict | None) -> list[str]:
+def validate(actions: list[dict], allowed: list[dict], order: dict | None, required: list[str] = ()) -> list[str]:
     """Hard errors the Resolution agent must fix (QA sends the proposal back)."""
     errors = []
+    for r in required:
+        if r not in {a.get("type") for a in actions}:
+            errors.append(f"Policy requires a {r.replace('_', ' ')} for this issue (POL-REF v3 §4).")
     allowed_max = {}
     for opt in allowed:
         if opt.get("amount") is not None:

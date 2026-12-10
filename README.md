@@ -63,7 +63,7 @@ flowchart LR
   DB[(SQLite: orders, tracking,<br/>POD, ledger, trace)] -.-> V & X
 ```
 
-A full description with execution traces is in the report (`docs/report/`).
+A full description with execution traces is in the technical report (submitted separately as `report.pdf`).
 
 **Design principles**
 - **The LLM decides, code enforces.** Amounts come from a deterministic compensation calculator and approval
@@ -159,7 +159,7 @@ app/
 kb/              policy documents (the RAG knowledge base)
 eval/            evaluation harness + results
 tests/           pytest suite
-docs/            spec, demo guide, report, screenshots
+docs/            demo guide, workspace screenshot
 ```
 
 ## Limitations

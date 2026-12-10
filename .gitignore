@@ -12,3 +12,17 @@ docs/report/*.out
 docs/report/*.toc
 docs/report/report.pdf
 docs/report/demo.pdf
+
+# local-only: report/demo PDFs and their sources, screenshot + report tooling, old eval runs
+docs/report/
+docs/report.pdf
+docs/DEMO.pdf
+docs/SPEC.md
+docs/img/*
+!docs/img/workspace.png
+scripts/capture_*
+scripts/screenshots.py
+scripts/make_eval_tex.py
+scripts/export_trace.py
+eval/results/*.json
+!eval/results/latest.json

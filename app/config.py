@@ -19,6 +19,8 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1")
 # Two models so the per-model rate limits of free tiers add up; each falls back to the other on 429.
 LLM_MODEL_STRONG = os.getenv("LLM_MODEL_STRONG", "openai/gpt-oss-120b")
 LLM_MODEL_FAST = os.getenv("LLM_MODEL_FAST", "openai/gpt-oss-20b")
+# Optional third model for JSON/text calls only (not tool calling); empty to disable.
+LLM_MODEL_EXTRA = os.getenv("LLM_MODEL_EXTRA", "qwen/qwen3.8-27b")
 MOCK_LLM = os.getenv("MOCK_LLM", "auto").strip().lower()  # auto | 1 | 0
 
 COMPANY = "Blue Heron Logistics"

@@ -130,7 +130,9 @@ def run(state):
                         f"Evidence:\n{evidence_brief(ev)}\nApplicable policy:\n{rules_brief(state.get('policy'))}\n"
                         f"Calculator results already computed: {j(comp)}\n"
                         f"QA feedback to fix: {j(qa_fb)}\nSupervisor notes on this case: {j(state.get('supervisor_notes') or [])}\n"
-                        f"Guidance from past supervisor decisions: {j(memory)}",
+                        f"Guidance from past supervisor decisions: {j(memory)}\n"
+                        f"Actions that FAILED to execute just now (do not repeat; arrange a follow-up instead): "
+                        f"{j([f['action'] for f in state.get('failed_actions') or []])}",
                         schemas, call, tier="strong", max_steps=3) if order else None
     if out is None or not isinstance(out.get("actions"), list):
         out = _rules(state, comp, memory)
@@ -138,7 +140,8 @@ def run(state):
     else:
         source = "LLM"
         # the LLM must not invent needs/claims; bring calculator 'needs' in
-        out["needs"] = out.get("needs") or next((c.get("needs") for c in comp.values() if c.get("needs")), None)
+        calc_needs = next((c.get("needs") for c in comp.values() if c.get("needs")), None)
+        out["needs"] = calc_needs or ("human_review" if out.get("needs") in ("human_review", "claims_team") else None)
     actions = []
     for a in out.get("actions") or []:
         if not isinstance(a, dict) or not a.get("type"):
@@ -150,6 +153,17 @@ def run(state):
             amt = None
         actions.append({"type": a["type"], "amount": amt, "params": a.get("params") or {},
                         "reason": str(a.get("reason", ""))[:200]})
+    # never re-propose an action that just failed to execute (e.g. payment gateway down)
+    failed_types = {f["action"]["type"] for f in state.get("failed_actions") or []}
+    if failed_types:
+        kept = [a for a in actions if a["type"] not in failed_types]
+        lost = [f["action"] for f in state["failed_actions"]]
+        if len(kept) < len(actions) or not kept:
+            events.emit(case_id, "resolution", "decision", "Dropping actions that failed to execute: "
+                        + ", ".join(sorted(failed_types)) + " — arranging a follow-up instead")
+        actions = kept + [{"type": "followup", "amount": None, "params": {"hours": 4},
+                           "reason": "Approved " + ", ".join(f"{a['type']}" + (f" ₹{a['amount']:,.0f}" if a.get('amount') else "")
+                                                            for a in lost) + " could not be processed (system outage); our team will complete it and confirm within 4 hours"}]
     calc_cites = [c for v in comp.values() for c in v.get("citations", [])]
     proposal = {"actions": actions, "rationale": str(out.get("rationale", ""))[:600],
                 "citations": list(dict.fromkeys((out.get("citations") or []) + calc_cites)),

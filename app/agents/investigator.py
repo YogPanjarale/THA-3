@@ -110,7 +110,7 @@ def investigate(state):
     out = llm.tool_loop(case_id, "investigator", "investigate", SYSTEM,
                         f"Goal: {task.get('goal')}\nCustomer says: {facts.get('summary')}\nIntents: {facts.get('intents')}\n"
                         f"Shipment: {order_brief(order)}\nCustomer id: {order['customer_id']}\n"
-                        f"Known evidence:\n{evidence_brief(ev)}", schemas, call, tier="strong", max_steps=4)
+                        f"Known evidence:\n{evidence_brief(ev)}", schemas, call, tier="strong", max_steps=3)
     if out is None:
         _rules_investigate(case_id, order, facts.get("intents") or [], call)
         out = {}

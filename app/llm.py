@@ -52,20 +52,26 @@ def parse_json(text: str | None) -> dict | None:
     return None
 
 
-def _models(tier: str) -> list[str]:
+def _models(tier: str, with_tools: bool = False) -> list[str]:
     a, b = (config.LLM_MODEL_STRONG, config.LLM_MODEL_FAST) if tier == "strong" else \
         (config.LLM_MODEL_FAST, config.LLM_MODEL_STRONG)
-    return [a, b] if a != b else [a]
+    out = [a, b] if a != b else [a]
+    if config.LLM_MODEL_EXTRA and not with_tools and config.LLM_MODEL_EXTRA not in out:
+        out.append(config.LLM_MODEL_EXTRA)
+    return out
 
 
 def _complete(case_id: str, agent: str, purpose: str, tier: str, **kwargs):
     """One chat completion with model fallback. Returns the message object or None."""
     from openai import APIError, RateLimitError
     last_err = None
-    for attempt, model in enumerate(_models(tier) * 2):  # each model up to twice
+    waited = 0.0
+    models = _models(tier, with_tools="tools" in kwargs)
+    for attempt, model in enumerate(models * 3):  # rotate models, up to 3 rounds
         t0 = time.time()
         try:
-            extra = {"reasoning_effort": "low"} if "gpt-oss" in model else {}
+            extra = {"reasoning_effort": "low"} if "gpt-oss" in model else \
+                {"reasoning_effort": "none"} if "qwen" in model else {}
             resp = _get_client().chat.completions.create(model=model, extra_body=extra, **kwargs)
             msg = resp.choices[0].message
             usage = getattr(resp, "usage", None)
@@ -77,8 +83,17 @@ def _complete(case_id: str, agent: str, purpose: str, tier: str, **kwargs):
             return msg
         except RateLimitError as e:
             last_err = f"rate limited on {model}"
-            if attempt >= 1:
-                time.sleep(1.5 * attempt)
+            if attempt % len(models) == len(models) - 1:  # all models limited: wait as told (bounded)
+                try:
+                    wait = float(e.response.headers.get("retry-after", "4"))
+                except (TypeError, ValueError, AttributeError):
+                    wait = 4.0
+                wait = min(max(wait, 1.0), 15.0)
+                if waited + wait > 30:
+                    break
+                events.emit(case_id, agent, "warning", f"Rate limited on all models — waiting {wait:.0f}s")
+                time.sleep(wait)
+                waited += wait
         except (APIError, Exception) as e:  # network, 5xx, bad request
             last_err = f"{type(e).__name__}: {str(e)[:160]}"
             if "tool" in str(e).lower() and "failed" in str(e).lower():

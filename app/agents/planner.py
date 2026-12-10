@@ -95,8 +95,15 @@ def _template(state) -> list[dict]:
 
 
 def _validate(specs: list[dict], state) -> list[dict]:
-    facts = state.get("facts") or {}
+    facts, ev = state.get("facts") or {}, state.get("evidence") or {}
     specs = [s for s in specs if s.get("type") in TASK_AGENT][:8]
+    intents = set(facts.get("intents") or []) - {"general_question", "other", "human_request"}
+    types0 = {s["type"] for s in specs}
+    if intents and not ev.get("order") and not types0 & {"find_order", "ask_customer", "escalate_human"}:
+        for s in specs:
+            if not s.get("depends_on"):
+                s["depends_on"] = ["fo_auto"]
+        specs.insert(0, {"ref": "fo_auto", "type": "find_order", "goal": "Identify the shipment", "depends_on": []})
     types = [s["type"] for s in specs]
     refs = [s.get("ref") for s in specs]
     # QA must sit between resolution and execution
@@ -138,7 +145,14 @@ def _llm_plan(state, trigger_text: str) -> tuple[list[dict] | None, str]:
     out = llm.chat_json(state["case_id"], "planner", "plan tasks", SYSTEM, user, tier="strong", max_tokens=1200)
     if not out or not isinstance(out.get("tasks"), list):
         return None, ""
-    return out["tasks"], out.get("reasoning", "")
+    tasks = [t for t in out["tasks"] if isinstance(t, dict)]
+    justified = facts.get("sensitive") or "escalate" in trigger_text or "human" in (facts.get("intents") or []) \
+        or not (state.get("policy") or {}).get("answerable", True)
+    if any(t.get("type") == "escalate_human" for t in tasks) and not justified:
+        events.emit(state["case_id"], "planner", "guard", "Guardrail: LLM planned an escalation with no "
+                    "SOP-ESC reason — using the standard plan instead")
+        return None, ""
+    return tasks, out.get("reasoning", "")
 
 
 def _replan(state, plan: list[dict], triggers: list[dict]) -> tuple[list[dict], str]:
@@ -192,9 +206,9 @@ def _replan(state, plan: list[dict], triggers: list[dict]) -> tuple[list[dict], 
         who = "Supervisor rejected the proposal" if "rejected" in kinds else "QA found problems"
         return _append(plan, specs, round_no), f"{who} — revise the resolution: {why}"
     # -- full (re)plan: new request, changed requirements, answers, tool failures, guidance, stuck
-    if "requirements_changed" in kinds:
-        # earlier proposal no longer valid
-        state = {**state, "proposal": None}
+    if "requirements_changed" in kinds or "customer_answered" in kinds:
+        # earlier proposal / QA verdict no longer valid
+        state = {**state, "proposal": None, "qa": {}}
     _supersede_pending(plan)
     specs, reasoning = _llm_plan({**state, "plan": plan}, detail)
     source = "LLM"
@@ -205,6 +219,12 @@ def _replan(state, plan: list[dict], triggers: list[dict]) -> tuple[list[dict], 
         if "tool_failure" in kinds or "execution_failed" in kinds:
             specs = [s for s in specs if s["type"] not in ("find_order", "investigate")
                      or "fallback" in s.get("goal", "")]
+            if "tool_failure" in kinds and not any(s["type"] == "propose_resolution" for s in specs):
+                specs = [s for s in specs if s["type"] != "reply_customer"] + [
+                    {"ref": "f", "type": "propose_resolution", "goal": "Data unavailable — arrange a follow-up (SOP-SLA §5)"},
+                    {"ref": "g", "type": "qa_review", "goal": "Check", "depends_on": ["f"]},
+                    {"ref": "h", "type": "execute_actions", "goal": "Create follow-up", "depends_on": ["g"]},
+                    {"ref": "i", "type": "reply_customer", "goal": "Explain honestly, no guessing", "depends_on": ["h"]}]
             for s in specs:
                 s["depends_on"] = [d for d in s.get("depends_on") or [] if d in {x.get("ref") for x in specs}]
             if "execution_failed" in kinds:

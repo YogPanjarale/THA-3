@@ -9,6 +9,8 @@ from .common import add_trigger, evidence_brief, finish_task, j, persist, rules_
 
 CRITIC = """You are the QA critic of a parcel-delivery support desk. Check whether the proposed actions follow
 from the evidence, the applicable policy and what the customer asked for. Do not recompute amounts (code does).
+The calculator facts given to you (days late, POD strength, limits) are authoritative — do not dispute them.
+Flag only clear problems: an action the evidence does not support, or ignoring what the customer asked for.
 Return JSON: {"ok": true|false, "issue": "short description or null"}"""
 
 
@@ -45,10 +47,13 @@ def run(state):
     checks.append({"name": "Matches the customer's latest request", "ok": pref_ok,
                    "detail": f"customer wants {pref}; proposal {', '.join(sorted(types))}"})
 
-    critic = llm.chat_json(case_id, "qa", "critic review", CRITIC,
+    pre_reasons = policy_engine.approval_reasons(actions, facts, ev, float(proposal.get("confidence") or 0), settings, order)
+    critic = None if (pre_reasons or errors) else llm.chat_json(case_id, "qa", "critic review", CRITIC,
                            f"Customer: {facts.get('summary')} (wants {pref})\nEvidence:\n{evidence_brief(ev)}\n"
                            f"Policy:\n{rules_brief(state.get('policy'))}\nProposal: {j(actions)}\n"
-                           f"Rationale: {proposal.get('rationale')}", tier="fast", max_tokens=300)
+                           f"Rationale: {proposal.get('rationale')}\nCalculator facts: "
+                           f"{j({k: {x: v.get(x) for x in ('days_late', 'effective_days_late', 'excluded_days', 'pod_strength', 'reported_within_48h', 'lost_confirmed', 'options', 'notes')} for k, v in (proposal.get('calculator') or {}).items()})}",
+                           tier="fast", max_tokens=400)
     critic_note = None
     if critic is not None:
         ok = bool(critic.get("ok", True))

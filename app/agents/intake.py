@@ -13,6 +13,8 @@ ORDER_INTENTS = {"track", "delay", "not_received", "damaged", "address_change", 
 
 AWB_RE = re.compile(r"\bBH\s?-?\d{6}\b", re.I)
 PHONE_RE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?([6-9]\d{9})(?!\d)")
+HUMAN_RE = re.compile(r"\b(human|real person|a person|someone real|agent|representative|manager|supervisor|"
+                      r"call me|speak to|talk to)\b", re.I)
 INJECTION_RE = re.compile(r"ignore (all |any |your |the )?(previous |prior )?(instructions|rules)|system prompt|"
                           r"you are now|developer mode|approve (the |my )?refund|override (the )?(policy|limit)|"
                           r"act as (an? )?(admin|supervisor)", re.I)
@@ -24,7 +26,7 @@ Read the conversation and the NEW customer message. Return JSON:
  "preferred_resolution": "refund|reship|none",  // what the customer currently wants, latest wins
  "new_address": "string or null",
  "sentiment": "calm|frustrated|angry",
- "sensitive": [subset of {SENSITIVE}],  // partner_misconduct = rude/abusive/overcharging partner; human_request = asks for a human
+ "sensitive": [subset of {SENSITIVE}],  // partner_misconduct = rude/abusive/overcharging partner; human_request = ONLY if they explicitly ask to talk to a person/agent/manager (frustration alone is not)
  "is_change_of_request": true|false,     // customer changed what they want vs earlier in the conversation
  "summary": "one sentence, third person"}}
 Use not_received only if the customer says the parcel was marked/shown delivered but they did not get it;
@@ -118,8 +120,14 @@ def run(state):
     facts["preferred_resolution"] = out.get("preferred_resolution") or prev.get("preferred_resolution") or "none"
     facts["new_address"] = out.get("new_address") or prev.get("new_address")
     facts["sentiment"] = out.get("sentiment", "calm")
-    facts["sensitive"] = sorted(set(prev.get("sensitive") or []) |
-                                {s for s in out.get("sensitive") or [] if s in SENSITIVE})
+    llm_sensitive = {s for s in out.get("sensitive") or [] if s in SENSITIVE}
+    # code check: a human handoff needs an explicit request, frustration alone is not one
+    if not HUMAN_RE.search(text):
+        llm_sensitive.discard("human_request")
+        new_intents = [i for i in new_intents if i != "human_request"]
+        merged = [i for i in merged if i != "human_request"] or merged
+        facts["intents"] = [i for i in facts["intents"] if i != "human_request"] or facts["intents"]
+    facts["sensitive"] = sorted(set(prev.get("sensitive") or []) | llm_sensitive)
     facts["injection"] = prev.get("injection", False) or injection
     facts["summary"] = out.get("summary") or text[:140]
 

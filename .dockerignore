@@ -1,0 +1,9 @@
+.venv
+var
+.env
+__pycache__
+.pytest_cache
+.git
+eval/results/*-*.json
+docs/report
+*.docx

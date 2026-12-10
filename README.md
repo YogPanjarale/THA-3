@@ -12,6 +12,9 @@ pinned: false
 
 *Intro to LLMs, Take-Home Assignment 3 (Agentic AI application)*
 
+- **Live demo:** https://yogbits28-herondesk.hf.space (Space: https://huggingface.co/spaces/yogbits28/herondesk; it sleeps when idle, so the first load takes a minute)
+- **Source:** https://github.com/YogPanjarale/THA-3
+
 Logistics companies get large volumes of repetitive support tickets: "where is my parcel", late deliveries,
 parcels marked delivered that never arrived, damaged items, address changes, and delivery-partner complaints.
 Most are handled by junior agents who follow a rulebook. **HeronDesk** is a multi-agent system that handles
@@ -102,7 +105,7 @@ demo works offline. The LLM can also be switched off in *Settings & chaos*.
 ```bash
 docker build -t herondesk . && docker run -p 7860:7860 -e LLM_API_KEY=... herondesk
 ```
-For a Space, create a **Docker** Space, push this repo to it (the YAML header at the top of this README
+The hosted copy is the Space [`yogbits28/herondesk`](https://huggingface.co/spaces/yogbits28/herondesk). For your own Space, create a **Docker** Space, push this repo to it (the YAML header at the top of this README
 configures it), and add `LLM_API_KEY` under *Settings → Variables and secrets*. The Space's disk is
 reset when it restarts; the app re-seeds itself on startup.
 
@@ -112,6 +115,8 @@ reset when it restarts; the app re-seeds itself on startup.
   - *Customer chat* (choose an identity, or Guest).
   - *Agents*: the live plan graph and trace, plus Evidence and Policy tabs.
   - *Supervisor*: approve, edit or reject; take over the chat; hand the case back; settings and chaos toggles.
+- **Customer portal (`/portal`)**: the customer-facing help page (chat only, no agents or trace); its
+  conversations appear live in the workspace and console.
 - **Scenarios** menu: one click starts a prepared case. The table below lists what each one shows.
 - **Console (`/console`)**: metrics, the approval queue across all cases, a case table, and a *Load 12 inbox
   tickets* button that shows several cases being handled at once.

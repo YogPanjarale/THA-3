@@ -14,6 +14,9 @@ point at, what the audience should see, and what to do if something misbehaves.
 3. In the right column → **Settings & chaos**: click **Reset demo data**. Check all chaos selects are `ok`,
    auto-approve limit `₹500`, min confidence `0.6`.
 4. Open a second browser tab on **/console** (supervisor console). Keep the workspace tab in front.
+   Optionally open a third tab on **/portal**: the customer-facing help page (customer's view only, no
+   agents or trace). A message sent there appears live in the workspace and the console, which shows that the
+   customer and the company see two different apps working on the same case.
 5. Zoom the browser to ~90% so all three columns are visible.
 
 **Layout to explain once (30 s):** left = what the *customer* sees; middle = the *agents* (plan graph + live

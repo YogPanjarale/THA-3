@@ -172,3 +172,15 @@ def test_eval_page_with_results(client):
         {"scenario": "delay", "pass": True}, {"scenario": "lost", "pass": False}]}), encoding="utf-8")
     html = client.get("/eval").text
     assert "1 passed" in html and "1 failed" in html
+
+
+def test_portal_flow(client):
+    r = client.get("/portal")
+    assert r.status_code == 200 and "Help centre" in r.text and "Live trace" not in r.text
+    r = client.post("/portal/chat", data={"text": "Where is BH100231?", "customer_id": "C001"})
+    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/portal?case=")
+    cid = r.headers["HX-Redirect"].split("=")[1]
+    page = client.get(f"/portal?case={cid}")
+    assert page.status_code == 200 and cid in page.text and "Supervisor" not in page.text
+    assert client.get(f"/portal/cases/{cid}/chat").status_code == 200
+    assert client.get("/portal?customer=C001").status_code == 200

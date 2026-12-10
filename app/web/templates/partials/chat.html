@@ -10,6 +10,7 @@
         <div class="mt-0.5 text-right text-[10px] text-zinc-400">{{ m.ts|hhmmss }}</div>
       </div>
     </div>
+  {% elif m.role == "system" and portal %}
   {% elif m.role == "system" %}
     <div class="flex items-center gap-2 py-1 text-[11px] text-zinc-400">
       <span class="h-px flex-1 bg-zinc-200"></span><span class="max-w-[80%] text-center">{{ m.text }}</span><span class="h-px flex-1 bg-zinc-200"></span>
@@ -21,11 +22,11 @@
       <div class="min-w-0 max-w-[88%]">
         <div class="mb-0.5 flex items-center gap-1.5 text-[11px]">
           {% if human %}
-            <span class="font-semibold text-zinc-700">Supervisor</span><span class="rounded bg-orange-100 px-1 py-px text-[10px] font-medium text-orange-700">Human agent</span>
+            <span class="font-semibold text-zinc-700">{{ 'Blue Heron support' if portal else 'Supervisor' }}</span><span class="rounded bg-orange-100 px-1 py-px text-[10px] font-medium text-orange-700">Human agent</span>
           {% else %}
             <span class="font-semibold text-zinc-700">Heron Assist</span><span class="rounded bg-indigo-100 px-1 py-px text-[10px] font-medium text-indigo-700">AI</span>
           {% endif %}
-          {% if kind and kind != "reply" %}<span class="rounded bg-zinc-100 px-1 py-px text-[10px] text-zinc-500">{{ kind }}</span>{% endif %}
+          {% if kind and kind != "reply" and not portal %}<span class="rounded bg-zinc-100 px-1 py-px text-[10px] text-zinc-500">{{ kind }}</span>{% endif %}
           <span class="text-zinc-400">{{ m.ts|hhmmss }}</span>
         </div>
         <div class="rounded-2xl rounded-tl-md border px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap shadow-sm {{ 'border-orange-200 bg-orange-50/60' if human else ('border-rose-200 bg-rose-50/40' if kind == 'escalation' else 'border-zinc-200 bg-white') }}">{{ m.text }}</div>
@@ -44,7 +45,7 @@
     <div class="flex items-center gap-1 rounded-2xl rounded-tl-md border border-zinc-200 bg-white px-3 py-2.5 shadow-sm">
       <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
     </div>
-    <span class="text-[11px] text-zinc-400">agents are working…</span>
+    <span class="text-[11px] text-zinc-400">{{ 'typing…' if portal else 'agents are working…' }}</span>
   </div>
 {% elif case and case.status in ("resolved",) %}
   <div class="flex items-center gap-2 py-1 text-[11px] text-emerald-600"><span class="h-px flex-1 bg-emerald-200"></span>Case resolved<span class="h-px flex-1 bg-emerald-200"></span></div>

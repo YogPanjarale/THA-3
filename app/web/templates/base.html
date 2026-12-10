@@ -24,6 +24,7 @@
     </a>
     <nav class="flex items-center gap-1">
       {% set links = [("workspace", "/", "Workspace"), ("console", "/console", "Console"), ("kb", "/kb", "Knowledge base"), ("eval", "/eval", "Evaluation")] %}
+      <a href="/portal" target="_blank" class="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800">Customer portal ↗</a>
       {% for key, href, label in links %}
       <a href="{{ href }}" class="rounded-md px-2.5 py-1.5 text-[13px] font-medium {{ 'bg-zinc-100 text-zinc-900' if page == key else 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800' }}">{{ label }}</a>
       {% endfor %}

@@ -336,6 +336,47 @@ async def stream(request: Request, case_id: str, after: int = 0):
     return EventSourceResponse(gen(), ping=15, headers={"X-Accel-Buffering": "no", "Cache-Control": "no-cache"})
 
 
+# ---------------------------------------------------------------- customer portal (customer-facing page)
+_PORTAL_STATUS = {"resolved": "Resolved", "closed": "Closed", "escalated": "With our team", "human": "With our team",
+                  "waiting_approval": "Under review", "waiting_customer": "Needs your reply", "active": "In progress"}
+
+
+@router.get("/portal", response_class=HTMLResponse)
+def portal(request: Request, case: str | None = None, customer: str | None = None):
+    c = db.get_case(case) if case else None
+    cmap = _customer_map()
+    cust = cmap.get(c["customer_id"]) if c else cmap.get(customer or "")
+    my_cases = []
+    if cust:
+        my_cases = [x for x in _safe(lambda: db.list_cases(limit=200), []) if x.get("customer_id") == cust.get("id")][:8]
+    return render(request, "portal.html", case=c, customer=cust, customers=_customers(), my_cases=my_cases,
+                  last_event_id=_last_event_id(c["id"]) if c else 0,
+                  status_label=lambda st: _PORTAL_STATUS.get(st, "In progress"))
+
+
+@router.get("/portal/cases/{case_id}/chat", response_class=HTMLResponse)
+def portal_chat(request: Request, case_id: str):
+    c = db.get_case(case_id)
+    if not c:
+        return _not_found(request, case_id)
+    return render(request, "partials/chat.html", case=c, messages=db.messages(case_id), busy=_busy(case_id), portal=True)
+
+
+@router.post("/portal/chat")
+async def portal_post(request: Request):
+    form = await request.form()
+    text = str(form.get("text") or "").strip()
+    case_id = str(form.get("case_id") or "").strip()
+    if not text:
+        return portal_chat(request, case_id) if case_id else Response(status_code=204)
+    if not case_id:
+        cust = str(form.get("customer_id") or "").strip()
+        new_id = service.start_case(cust or None, text)
+        return hx_redirect(f"/portal?case={new_id}")
+    service.post_customer_message(case_id, text)
+    return portal_chat(request, case_id)
+
+
 # ---------------------------------------------------------------- customer actions
 @router.post("/chat")
 async def post_chat(request: Request):
